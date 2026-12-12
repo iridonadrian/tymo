@@ -257,7 +257,7 @@ async function validateDb(file: string) {
     return Number(s.rows[0]?.[0] ?? 0);
   } catch (err) {
     if (err instanceof Error && /damaged|not a Tymo/.test(err.message)) throw err;
-    throw new Error("The backup database can't be opened");
+    throw new Error("The backup database can't be opened", { cause: err });
   } finally {
     client.close();
   }
@@ -281,7 +281,7 @@ export async function restoreBackup(stream: ReadableStream<Uint8Array>) {
     } catch (err) {
       // Decompression failures surface as bare TypeErrors; say something useful instead.
       if (err instanceof TypeError || !(err instanceof Error) || !err.message)
-        throw new Error("This file is not a Tymo backup (.tar.gz)");
+        throw new Error("This file is not a Tymo backup (.tar.gz)", { cause: err });
       throw err;
     }
     const saves = await validateDb(path.join(staging, "tymo.db"));
@@ -355,7 +355,7 @@ export function backupsDir() {
 }
 
 export async function listBackups() {
-  let names: string[] = [];
+  let names: string[];
   try {
     names = await fsp.readdir(backupsDir());
   } catch {
