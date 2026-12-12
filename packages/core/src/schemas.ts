@@ -69,7 +69,7 @@ export const httpUrl = z
 
 /** Tag names are lowercase slugs: letters, digits, dash, underscore, slash, dot. */
 export function normalizeTag(raw: string): string {
-  return raw
+  const tag = raw
     .trim()
     .replace(/^#+/, "")
     .toLowerCase()
@@ -77,8 +77,15 @@ export function normalizeTag(raw: string): string {
     .replace(/\s+/g, "-")
     .replace(/[^\p{L}\p{N}\-_/.+]/gu, "")
     .replace(/-{2,}/g, "-")
-    .replace(/^[-.]+|[-.]+$/g, "")
-    .slice(0, 48);
+    .replace(/^[-.]+/, "");
+  return trimEnd(tag, "-.").slice(0, 48);
+}
+
+/** Strips trailing characters from `chars` in linear time (a /[...]+$/ regex is quadratic). */
+function trimEnd(s: string, chars: string): string {
+  let end = s.length;
+  while (end > 0 && chars.includes(s[end - 1]!)) end--;
+  return s.slice(0, end);
 }
 
 export const tagList = z
