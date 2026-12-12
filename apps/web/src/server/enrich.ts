@@ -9,6 +9,7 @@ import { extractReader, readerText } from "@tymo/core/reader";
 import { safeFetch } from "./fetcher";
 import { getDb, schema } from "./db";
 import { reindexSave } from "./search";
+import { forLog } from "./log";
 import { getAiSettings } from "./settings";
 import { suggestForSave } from "./ai";
 import { archiveSave, getArchiveSettings } from "./archive";
@@ -33,7 +34,7 @@ function pump() {
     const id = queue.shift()!;
     running++;
     enrichSave(id)
-      .catch((err) => console.warn(`[enrich] ${id}: ${err instanceof Error ? err.message : err}`))
+      .catch((err) => console.warn(`[enrich] ${forLog(id)}: ${forLog(err)}`))
       .finally(() => {
         running--;
         queued.delete(id);
@@ -121,9 +122,7 @@ export async function enrichSave(id: string) {
     .where(and(eq(schema.files.saveId, id), eq(schema.files.kind, "snapshot")))
     .limit(1);
   if (!snapshot && (await getArchiveSettings()).auto) {
-    await archiveSave(id).catch((err) =>
-      console.warn(`[archive] ${id}: ${err instanceof Error ? err.message : err}`),
-    );
+    await archiveSave(id).catch((err) => console.warn(`[archive] ${forLog(id)}: ${forLog(err)}`));
   }
 
   // Describe product/image previews so they can be found by what they show.
@@ -146,9 +145,7 @@ export async function enrichSave(id: string) {
 
   const ai = await getAiSettings();
   if (ai.provider !== "none" && ai.autoSuggest) {
-    await suggestForSave(id).catch((err) =>
-      console.warn(`[ai] ${id}: ${err instanceof Error ? err.message : err}`),
-    );
+    await suggestForSave(id).catch((err) => console.warn(`[ai] ${forLog(id)}: ${forLog(err)}`));
   }
 }
 

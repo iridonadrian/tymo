@@ -23,6 +23,7 @@ import { safeFetch } from "./fetcher";
 import { sniffMime, storeFile, readStoredFile } from "./files";
 import { createApiToken, verifyApiToken, revokeApiToken } from "./tokens";
 import { issueSessionCookie, verifySessionCookie, checkPassword } from "./auth";
+import { forLog } from "./log";
 
 let n = 0;
 beforeEach(async () => {
@@ -219,6 +220,32 @@ describe("auth", () => {
     process.env.TYMO_PASSWORD = "hunter3";
     expect(verifySessionCookie(c)).toBe(false);
     process.env.TYMO_PASSWORD = "";
+  });
+});
+
+describe("forLog", () => {
+  it("keeps user input on one log line", () => {
+    expect(forLog("abc\r\n[ocr] forged entry")).toBe("abc[ocr] forged entry");
+    expect(forLog(new Error("bad\u2028line\u001b[31m"))).toBe("badline[31m");
+    expect(forLog("x".repeat(600))).toHaveLength(500);
+  });
+});
+
+describe("password check", () => {
+  it("compares scrypt verifiers, follows password changes and bounds input size", () => {
+    process.env.TYMO_PASSWORD = "correct horse battery";
+    expect(checkPassword("correct horse battery")).toBe(true);
+    expect(checkPassword("correct horse batter")).toBe(false);
+    expect(checkPassword("")).toBe(false);
+    expect(checkPassword("x".repeat(5000))).toBe(false);
+    // Composed and decomposed forms of the same passphrase are equal.
+    process.env.TYMO_PASSWORD = "caf\u00e9 au lait";
+    expect(checkPassword("cafe\u0301 au lait")).toBe(true);
+    process.env.TYMO_PASSWORD = "another passphrase";
+    expect(checkPassword("correct horse battery")).toBe(false);
+    expect(checkPassword("another passphrase")).toBe(true);
+    process.env.TYMO_PASSWORD = "";
+    expect(checkPassword("")).toBe(false);
   });
 });
 

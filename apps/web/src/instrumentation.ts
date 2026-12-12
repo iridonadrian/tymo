@@ -1,3 +1,5 @@
+import { forLog } from "./server/log";
+
 export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs" || process.env.NEXT_PHASE === "phase-production-build")
     return;
@@ -9,9 +11,7 @@ export async function register() {
   const { queueMissingEmbeddings } = await import("./server/embeddings");
   const { maybeScheduledBackup } = await import("./server/backup");
   const backup = () =>
-    void maybeScheduledBackup().catch((err) =>
-      console.warn(`[backup] ${err instanceof Error ? err.message : err}`),
-    );
+    void maybeScheduledBackup().catch((err) => console.warn(`[backup] ${forLog(err)}`));
   const { maybeScheduledLinkCheck } = await import("./server/linkcheck");
   const linkCheck = () => void maybeScheduledLinkCheck().catch(() => {});
   setTimeout(backup, 60_000).unref?.();
@@ -19,7 +19,10 @@ export async function register() {
   setInterval(linkCheck, 3600_000).unref?.();
   // Picks up saves whose metadata fetch (or embedding) was interrupted by a restart.
   const { initSync } = await import("./server/sync");
-  setTimeout(() => void initSync().catch((err) => console.warn(`[sync] ${err}`)), 1000).unref?.();
+  setTimeout(
+    () => void initSync().catch((err) => console.warn(`[sync] ${forLog(err)}`)),
+    1000,
+  ).unref?.();
   setTimeout(() => {
     void resumePendingEnrichment().catch(() => {});
     void queueMissingEmbeddings().catch(() => {});

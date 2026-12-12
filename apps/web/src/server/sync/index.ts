@@ -119,6 +119,10 @@ export async function enableSync(input: { folder: string; passphrase: string }) 
     if (!verifyCheck(cfg.check, key))
       throw new Error("That passphrase doesn't match the library in this folder.");
   } else {
+    if (await folder.hasStrayData())
+      throw new Error(
+        "This folder has sync files but no Tymo library settings (tymo-sync.json). If it's still downloading, wait and try again; otherwise choose an empty folder.",
+      );
     const salt = newSalt();
     key = await deriveKey(input.passphrase, salt);
     cfg = {

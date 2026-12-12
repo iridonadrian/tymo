@@ -3,6 +3,11 @@ import { desc, eq } from "drizzle-orm";
 import { getDb, schema } from "./db";
 import { newId } from "./ids";
 
+/**
+ * API tokens are 256 random bits generated here (never user-chosen passwords), so a fast
+ * hash is the right tool: brute-forcing 2^256 is infeasible regardless of hash speed, and
+ * a deterministic hash lets us look tokens up by index. A slow KDF would add nothing.
+ */
 const hash = (token: string) => createHash("sha256").update(token).digest("hex");
 
 /** Creates an API token. The plaintext is returned once and never stored. */
