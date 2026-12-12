@@ -7,7 +7,8 @@ export function forLog(value: unknown, max = 500): string {
   const s = value instanceof Error ? value.message : String(value);
   return (
     s
-      .replace(/\r|\n/g, " ")
+      .replace(/\n/g, "")
+      .replace(/\r/g, "")
       // eslint-disable-next-line no-control-regex -- stripping control characters is the point
       .replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, "")
       .slice(0, max)

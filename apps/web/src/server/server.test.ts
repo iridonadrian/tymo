@@ -225,7 +225,7 @@ describe("auth", () => {
 
 describe("forLog", () => {
   it("keeps user input on one log line", () => {
-    expect(forLog("abc\r\n[ocr] forged entry")).toBe("abc  [ocr] forged entry");
+    expect(forLog("abc\r\n[ocr] forged entry")).toBe("abc[ocr] forged entry");
     expect(forLog(new Error("bad\u2028line\u001b[31m"))).toBe("badline[31m");
     expect(forLog("x".repeat(600))).toHaveLength(500);
   });
