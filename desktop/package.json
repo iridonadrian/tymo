@@ -14,8 +14,11 @@
     "test": "node --test update-logic.test.cjs"
   },
   "devDependencies": {
-    "electron": "^44.7.2",
+    "electron": "^44.9.1",
     "electron-builder": "^26.15.3"
+  },
+  "overrides": {
+    "tar": "^8.0.5"
   },
   "build": {
     "appId": "app.tymo.desktop",
