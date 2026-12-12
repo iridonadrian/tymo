@@ -280,14 +280,26 @@ export function looksNatural(input: string): boolean {
   );
 }
 
+/**
+ * Replaces punctuation at the end of each word ("today?!" -> "today ") in linear time.
+ * The equivalent regex, /[?!.,;]+(?=\s|$)/g, is quadratic on long runs of punctuation.
+ */
+function stripTrailingPunctuation(text: string): string {
+  return text
+    .split(" ")
+    .map((word) => {
+      let end = word.length;
+      while (end > 0 && "?!.,;".includes(word[end - 1]!)) end--;
+      return end < word.length ? word.slice(0, end) + " " : word;
+    })
+    .join(" ");
+}
+
 export function interpretQuery(input: string, now = Date.now()): Interpretation {
   const original = input.trim().replace(/\s+/g, " ");
   if (!looksNatural(original)) return { query: original, changed: false };
 
-  let s = ` ${original
-    .toLowerCase()
-    .replace(/[?!.,;]+(?=\s|$)/g, " ")
-    .replace(/’/g, "'")} `;
+  let s = ` ${stripTrailingPunctuation(original.toLowerCase()).replace(/’/g, "'")} `;
   const ops: string[] = [];
   const take = (rules: Rule[], once = true) => {
     for (const r of rules) {

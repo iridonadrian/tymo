@@ -59,6 +59,18 @@ describe("archive", () => {
     expect(out).toContain('<form><input name="q"></form>');
   });
 
+  it("decodes attribute entities once (no double-unescaping)", () => {
+    const out = rewriteForArchive(
+      '<p title="&amp;lt;b&amp;gt; &amp;amp; &lt;i&gt;" data-x="&amp;quot;">x</p>',
+      BASE,
+      { styles: new Map(), images: new Map(), originalUrl: BASE, archivedAt: 0 },
+    );
+    // "&amp;lt;" is the literal text "&lt;", not "<".
+    expect(out).toContain(
+      '<p title="&amp;lt;b&amp;gt; &amp;amp; &lt;i>" data-x="&amp;quot;">x</p>',
+    );
+  });
+
   it("handles fragments without html/head/body", () => {
     const out = rewriteForArchive("<p>hi<script>x</script></p>", BASE, {
       styles: new Map(),

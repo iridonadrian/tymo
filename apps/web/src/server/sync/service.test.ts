@@ -104,6 +104,34 @@ describe("sync in the app", () => {
     await expect(enableSync({ folder, passphrase: "short" })).rejects.toThrow(/8 characters/);
   });
 
+  it("won't start a new library over someone else's sync files", async () => {
+    fs.mkdirSync(path.join(folder, "blobs"));
+    fs.writeFileSync(path.join(folder, "blobs", "keep.txt"), "not Tymo's");
+    await expect(enableSync({ folder, passphrase: "a long passphrase" })).rejects.toThrow(
+      /no Tymo library settings/,
+    );
+    expect(fs.existsSync(path.join(folder, "tymo-sync.json"))).toBe(false);
+    expect(fs.readFileSync(path.join(folder, "blobs", "keep.txt"), "utf8")).toBe("not Tymo's");
+  });
+
+  it("keeps every folder path inside the sync folder", async () => {
+    expect(() => new SyncFolder("/")).toThrow(/Invalid sync folder/);
+    const sf = new SyncFolder(path.join(folder, "sub", "..", "lib"));
+    expect(sf.root).toBe(path.join(folder, "lib"));
+    // Device and log names are validated before any path is built.
+    expect(await sf.logs("../../etc")).toEqual([]);
+    expect(() => sf.readLog("../../etc", 1)).toThrow(/Invalid log name/);
+    await expect(sf.removeDevice("..")).rejects.toThrow(/Invalid device/);
+    await expect(sf.writeBlob("../x", Buffer.from("x"))).rejects.toThrow(/Invalid blob name/);
+    const outside = path.join(folder, "outside.txt");
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const writeAtomic = (sf as any).writeAtomic.bind(sf);
+    await expect(writeAtomic(outside, Buffer.from("x"))).rejects.toThrow(/outside the sync folder/);
+    expect(fs.existsSync(outside)).toBe(false);
+    await sf.writeBlob("a".repeat(64), Buffer.from("ok"));
+    expect(await sf.readBlob("a".repeat(64))).toEqual(Buffer.from("ok"));
+  });
+
   it("stops recording changes when turned off", async () => {
     await enableSync({ folder, passphrase: "a long passphrase" });
     await disableSync();

@@ -63,13 +63,21 @@ const DROP_ATTRS = new Set([
   "loading",
 ]);
 
+const ATTR_ENTITIES: Record<string, string> = {
+  amp: "&",
+  quot: '"',
+  "#39": "'",
+  apos: "'",
+  lt: "<",
+  gt: ">",
+};
+
+/** Decodes the common entities in one pass, so "&amp;lt;" stays "&lt;" (no double-decoding). */
 function decodeAttr(v: string): string {
-  return v
-    .replace(/&amp;/gi, "&")
-    .replace(/&quot;/gi, '"')
-    .replace(/&#39;|&apos;/gi, "'")
-    .replace(/&lt;/gi, "<")
-    .replace(/&gt;/gi, ">");
+  return v.replace(
+    /&(amp|quot|#39|apos|lt|gt);/gi,
+    (m, name: string) => ATTR_ENTITIES[name.toLowerCase()] ?? m,
+  );
 }
 
 function escapeAttr(v: string): string {

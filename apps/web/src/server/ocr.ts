@@ -12,6 +12,7 @@ import { getProxiedImage } from "./images";
 import { getDb, schema } from "./db";
 import { readStoredFile } from "./files";
 import { reindexSave } from "./search";
+import { forLog } from "./log";
 import { getAiSettings } from "./settings";
 
 /** Most vision APIs reject larger inline images (Anthropic's limit is 5 MB). */
@@ -137,9 +138,7 @@ async function pump() {
         queue.length = 0;
         break;
       }
-      await ocrSave(id).catch((err) =>
-        console.warn(`[ocr] ${id}: ${err instanceof Error ? err.message : err}`),
-      );
+      await ocrSave(id).catch((err) => console.warn(`[ocr] ${forLog(id)}: ${forLog(err)}`));
     }
   } finally {
     running = false;

@@ -1,11 +1,15 @@
 /**
  * Optional password gate for self-hosted deployments (TYMO_PASSWORD).
- * Cookie = "<expiryMs>.<hmac>". The HMAC key mixes a random per-install secret
- * (DATA_DIR/session.key, never in backups) with the password, so:
- *  - a stolen cookie can't be used to guess the password offline, and
+ * The password itself is never stored by Tymo (it comes from the environment); it is only
+ * ever run through scrypt, salted with a random per-install secret (DATA_DIR/session.key,
+ * never in backups). That scrypt verifier is what login attempts are compared against and
+ * what the session key is derived from.
+ * Cookie = "<expiryMs>.<hmac>", keyed by HMAC(session.key, verifier), so:
+ *  - a stolen cookie can't be used to guess the password offline,
+ *  - each password guess costs an scrypt computation, and
  *  - changing the password (or deleting session.key) still signs everyone out.
  */
-import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { config } from "./config";
@@ -47,9 +51,29 @@ function sessionSecret(): Buffer {
   return secret;
 }
 
+/** scrypt cost: N=2^15, r=8 (~32 MB, tens of ms). Login is also rate-limited per IP. */
+const SCRYPT = { N: 1 << 15, r: 8, p: 1, maxmem: 64 * 1024 * 1024 } as const;
+
+function passwordHash(password: string): Buffer {
+  const salt = createHmac("sha256", sessionSecret()).update("tymo-password-salt").digest();
+  return scryptSync(password.normalize("NFC"), salt, 32, SCRYPT);
+}
+
+let verifierCache: { password: string; secret: Buffer; verifier: Buffer } | null = null;
+
+/** scrypt(TYMO_PASSWORD), computed once per password (and per session.key). */
+function verifier(): Buffer {
+  const password = process.env.TYMO_PASSWORD ?? "";
+  const s = sessionSecret();
+  if (verifierCache?.password !== password || verifierCache.secret !== s)
+    verifierCache = { password, secret: s, verifier: passwordHash(password) };
+  return verifierCache.verifier;
+}
+
 function key() {
   return createHmac("sha256", sessionSecret())
-    .update("tymo-session\0" + (process.env.TYMO_PASSWORD ?? ""))
+    .update("tymo-session-v2\0")
+    .update(verifier())
     .digest();
 }
 
@@ -72,9 +96,8 @@ export function verifySessionCookie(value: string | undefined, now = Date.now())
 }
 
 export function checkPassword(input: string): boolean {
-  const expected = createHash("sha256")
-    .update(process.env.TYMO_PASSWORD ?? "")
-    .digest();
-  const given = createHash("sha256").update(input).digest();
-  return authEnabled() && timingSafeEqual(expected, given);
+  if (!authEnabled()) return false;
+  // Bound the work an attacker can ask for; real passphrases are far shorter.
+  if (input.length > 1024) return false;
+  return timingSafeEqual(verifier(), passwordHash(input));
 }

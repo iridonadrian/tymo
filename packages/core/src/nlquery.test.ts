@@ -89,3 +89,15 @@ describe("interpretQuery", () => {
     });
   });
 });
+
+describe("interpretQuery punctuation", () => {
+  it("drops punctuation at the end of words only", () => {
+    expect(q("articles about react?!")).toEqual(q("articles about react"));
+  });
+  it("stays linear on long runs of punctuation", () => {
+    const start = performance.now();
+    q("articles from yesterday " + "!".repeat(50_000) + "x");
+    q("articles from yesterday " + "?.".repeat(50_000));
+    expect(performance.now() - start).toBeLessThan(500);
+  });
+});
