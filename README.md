@@ -103,7 +103,7 @@ See [Self-hosting](#self-hosting) before putting it on a network.
 
 ### 🛠️ From source (Windows, Linux, macOS)
 
-Requires **Node.js 22+**.
+Requires **Node.js 22.23.4+, 24.22.1+ or 26.12.1+** (older releases are affected by CVE-2026-111497).
 
 ```bash
 git clone <repository-url> tymo   # your fork or the project repository
