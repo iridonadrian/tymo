@@ -18,7 +18,9 @@
     "electron-builder": "^26.15.3"
   },
   "overrides": {
-    "tar": "^8.0.5"
+    "tar": "^8.0.5",
+    "minimatch@^9.0.0": "^11.0.10",
+    "minimatch@^10.0.0": "^11.0.10"
   },
   "build": {
     "appId": "app.tymo.desktop",
