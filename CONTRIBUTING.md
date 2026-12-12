@@ -11,7 +11,7 @@ npm install
 npm run dev            # http://127.0.0.1:3210
 ```
 
-Requirements: Node 22+. No database server needed (SQLite lives in `apps/web/data/`).
+Requirements: Node 22.23.4+, 24.22.1+ or 26.12.1+ (earlier releases are affected by CVE-2026-111497). No database server needed (SQLite lives in `apps/web/data/`).
 
 ## Everyday commands
 
